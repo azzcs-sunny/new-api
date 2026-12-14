@@ -14,18 +14,18 @@ import (
 )
 
 type Redemption struct {
-	Id             int            `json:"id"`
+	Id             int            `json:"id" gorm:"index:idx_redemptions_user_status_time_id,priority:4"`
 	UserId         int            `json:"user_id"`
 	Key            string         `json:"key" gorm:"type:char(32);uniqueIndex"`
-	Status         int            `json:"status" gorm:"default:1"`
+	Status         int            `json:"status" gorm:"default:1;index:idx_redemptions_user_status_time_id,priority:2"`
 	Name           string         `json:"name" gorm:"index"`
 	Quota          int            `json:"quota" gorm:"default:100"`
 	InvoiceEnabled bool           `json:"invoice_enabled"`
 	InvoiceAmount  float64        `json:"invoice_amount"`
 	CreatedTime    int64          `json:"created_time" gorm:"bigint"`
-	RedeemedTime   int64          `json:"redeemed_time" gorm:"bigint"`
+	RedeemedTime   int64          `json:"redeemed_time" gorm:"bigint;index:idx_redemptions_user_status_time_id,priority:3"`
 	Count          int            `json:"count" gorm:"-:all"` // only for api request
-	UsedUserId     int            `json:"used_user_id"`
+	UsedUserId     int            `json:"used_user_id" gorm:"index:idx_redemptions_user_status_time_id,priority:1"`
 	DeletedAt      gorm.DeletedAt `gorm:"index"`
 	ExpiredTime    int64          `json:"expired_time" gorm:"bigint"` // 过期时间，0 表示不过期
 }

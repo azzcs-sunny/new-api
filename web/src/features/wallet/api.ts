@@ -290,11 +290,12 @@ export async function getUserBillingHistory(
 }
 
 export async function getWalletTransactions(
-  page: number,
-  pageSize: number
+  pageSize: number,
+  cursor: string
 ): Promise<ApiResponse<WalletTransactionsResponse>> {
   const params = new URLSearchParams({
-    p: page.toString(),
+    pagination: 'cursor',
+    cursor,
     page_size: pageSize.toString(),
   })
   const res = await api.get(

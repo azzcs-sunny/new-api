@@ -56,11 +56,12 @@ function getAdjustmentLabel(record: WalletTransaction): string | null {
 
 export function WalletTransactionsCard() {
   const { t } = useTranslation()
-  const [page, setPage] = useState(1)
-  const transactionsQuery = useWalletTransactions(page, PAGE_SIZE)
+  const [cursors, setCursors] = useState([''])
+  const page = cursors.length
+  const transactionsQuery = useWalletTransactions(PAGE_SIZE, cursors[page - 1])
   const records = transactionsQuery.data?.items ?? []
-  const total = transactionsQuery.data?.total ?? 0
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
+  const nextCursor = transactionsQuery.data?.next_cursor
+  const hasMore = transactionsQuery.data?.has_more && !!nextCursor
 
   let content: ReactNode
   if (transactionsQuery.isLoading) {
@@ -109,84 +110,55 @@ export function WalletTransactionsCard() {
     )
   } else {
     content = (
-      <>
-        <ul className='divide-y'>
-          {records.map((record) => {
-            const adjustmentLabel = getAdjustmentLabel(record)
-            const isNegative = record.amount < 0
-            const isCredited = record.status === 'success'
-            let amountPrefix = ''
-            let amountClassName = 'text-muted-foreground'
-            if (isNegative) {
-              amountPrefix = '−'
-              amountClassName = 'text-destructive'
-            } else if (isCredited) {
-              amountPrefix = '+'
-              amountClassName = 'text-emerald-600 dark:text-emerald-400'
-            }
-            return (
-              <li
-                key={record.id}
-                className='flex flex-col gap-3 p-3 sm:flex-row sm:items-center sm:gap-4 sm:p-5'
-              >
-                <div className='bg-muted text-muted-foreground flex h-9 w-9 shrink-0 items-center justify-center rounded-full'>
-                  <CircleDollarSign className='h-4 w-4' aria-hidden='true' />
+      <ul className='divide-y'>
+        {records.map((record) => {
+          const adjustmentLabel = getAdjustmentLabel(record)
+          const isNegative = record.amount < 0
+          const isCredited = record.status === 'success'
+          let amountPrefix = ''
+          let amountClassName = 'text-muted-foreground'
+          if (isNegative) {
+            amountPrefix = '−'
+            amountClassName = 'text-destructive'
+          } else if (isCredited) {
+            amountPrefix = '+'
+            amountClassName = 'text-emerald-600 dark:text-emerald-400'
+          }
+          return (
+            <li
+              key={record.id}
+              className='flex flex-col gap-3 p-3 sm:flex-row sm:items-center sm:gap-4 sm:p-5'
+            >
+              <div className='bg-muted text-muted-foreground flex h-9 w-9 shrink-0 items-center justify-center rounded-full'>
+                <CircleDollarSign className='h-4 w-4' aria-hidden='true' />
+              </div>
+              <div className='min-w-0 flex-1'>
+                <div className='flex flex-wrap items-center gap-2'>
+                  <span className='text-sm font-medium'>
+                    {t(adjustmentLabel || SOURCE_LABELS[record.source])}
+                  </span>
                 </div>
-                <div className='min-w-0 flex-1'>
-                  <div className='flex flex-wrap items-center gap-2'>
-                    <span className='text-sm font-medium'>
-                      {t(adjustmentLabel || SOURCE_LABELS[record.source])}
-                    </span>
-                  </div>
-                  <div className='text-muted-foreground mt-1 text-xs'>
-                    <span>{formatTimestamp(record.create_time)}</span>
-                  </div>
+                <div className='text-muted-foreground mt-1 text-xs'>
+                  <span>{formatTimestamp(record.create_time)}</span>
                 </div>
-                <div
-                  className={cn(
-                    'shrink-0 text-right text-base font-semibold tabular-nums',
-                    amountClassName
-                  )}
-                >
-                  {amountPrefix}
-                  {formatQuotaWithCurrency(Math.abs(record.amount), {
-                    digitsLarge: 2,
-                    digitsSmall: 2,
-                    abbreviate: false,
-                  })}
-                </div>
-              </li>
-            )
-          })}
-        </ul>
-        {totalPages > 1 && (
-          <div className='flex items-center justify-between border-t p-3 sm:px-5'>
-            <span className='text-muted-foreground text-xs'>
-              {t('Page')} {page} / {totalPages}
-            </span>
-            <div className='flex gap-2'>
-              <Button
-                variant='outline'
-                size='sm'
-                onClick={() => setPage((current) => current - 1)}
-                disabled={page <= 1 || transactionsQuery.isFetching}
-                aria-label={t('Previous')}
+              </div>
+              <div
+                className={cn(
+                  'shrink-0 text-right text-base font-semibold tabular-nums',
+                  amountClassName
+                )}
               >
-                <ChevronLeft className='h-4 w-4' />
-              </Button>
-              <Button
-                variant='outline'
-                size='sm'
-                onClick={() => setPage((current) => current + 1)}
-                disabled={page >= totalPages || transactionsQuery.isFetching}
-                aria-label={t('Next')}
-              >
-                <ChevronRight className='h-4 w-4' />
-              </Button>
-            </div>
-          </div>
-        )}
-      </>
+                {amountPrefix}
+                {formatQuotaWithCurrency(Math.abs(record.amount), {
+                  digitsLarge: 2,
+                  digitsSmall: 2,
+                  abbreviate: false,
+                })}
+              </div>
+            </li>
+          )
+        })}
+      </ul>
     )
   }
 
@@ -202,6 +174,37 @@ export function WalletTransactionsCard() {
       contentClassName='p-0'
     >
       {content}
+      {(page > 1 || hasMore) && (
+        <div className='flex items-center justify-between border-t p-3 sm:px-5'>
+          <span className='text-muted-foreground text-xs'>
+            {t('Page')} {page}
+          </span>
+          <div className='flex gap-2'>
+            <Button
+              variant='outline'
+              size='sm'
+              onClick={() => setCursors((current) => current.slice(0, -1))}
+              disabled={page <= 1 || transactionsQuery.isFetching}
+              aria-label={t('Previous')}
+            >
+              <ChevronLeft className='h-4 w-4' />
+            </Button>
+            <Button
+              variant='outline'
+              size='sm'
+              onClick={() => {
+                if (hasMore && nextCursor) {
+                  setCursors((current) => [...current, nextCursor])
+                }
+              }}
+              disabled={!hasMore || transactionsQuery.isFetching}
+              aria-label={t('Next')}
+            >
+              <ChevronRight className='h-4 w-4' />
+            </Button>
+          </div>
+        </div>
+      )}
     </TitledCard>
   )
 }

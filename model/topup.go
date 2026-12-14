@@ -13,16 +13,16 @@ import (
 )
 
 type TopUp struct {
-	Id               int     `json:"id"`
-	UserId           int     `json:"user_id" gorm:"index"`
-	Amount           int64   `json:"amount"`
+	Id               int     `json:"id" gorm:"index:idx_topups_user_status_time_id,priority:4"`
+	UserId           int     `json:"user_id" gorm:"index;index:idx_topups_user_status_time_id,priority:1"`
+	Amount           int64   `json:"amount" gorm:"index:idx_topups_user_status_time_id,priority:5"`
 	Money            float64 `json:"money"`
 	TradeNo          string  `json:"trade_no" gorm:"unique;type:varchar(255);index"`
 	PaymentMethod    string  `json:"payment_method" gorm:"type:varchar(50)"`
 	PaymentProvider  string  `json:"payment_provider" gorm:"type:varchar(50);default:''"`
-	CreateTime       int64   `json:"create_time"`
+	CreateTime       int64   `json:"create_time" gorm:"index:idx_topups_user_status_time_id,priority:3"`
 	CompleteTime     int64   `json:"complete_time"`
-	Status           string  `json:"status"`
+	Status           string  `json:"status" gorm:"size:20;index:idx_topups_user_status_time_id,priority:2"`
 	InvoiceIssued    bool    `json:"invoice_issued"`
 	InvoiceAvailable bool    `json:"invoice_available"`
 	RedemptionId     *int    `json:"redemption_id,omitempty" gorm:"uniqueIndex"`

@@ -18,17 +18,19 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 
+import { createServerError } from '@/lib/server-error-message'
+
 import { getWalletTransactions, isApiSuccess } from '../api'
 
 export const walletTransactionsQueryKey = ['wallet-transactions'] as const
 
-export function useWalletTransactions(page: number, pageSize: number) {
+export function useWalletTransactions(pageSize: number, cursor: string) {
   return useQuery({
-    queryKey: [...walletTransactionsQueryKey, page, pageSize],
+    queryKey: [...walletTransactionsQueryKey, 'cursor', pageSize, cursor],
     queryFn: async () => {
-      const response = await getWalletTransactions(page, pageSize)
+      const response = await getWalletTransactions(pageSize, cursor)
       if (!isApiSuccess(response) || !response.data) {
-        throw new Error(response.message || 'Failed to load balance history')
+        throw createServerError(response, 'Failed to load balance history')
       }
       return response.data
     },

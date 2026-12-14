@@ -372,9 +372,8 @@ export interface WalletTransaction {
 
 export interface WalletTransactionsResponse {
   items: WalletTransaction[]
-  total: number
-  page: number
-  page_size: number
+  has_more: boolean
+  next_cursor?: string
 }
 
 /**

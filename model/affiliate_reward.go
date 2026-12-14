@@ -20,16 +20,16 @@ const (
 // AffiliateReward records one referral rebate for a successful top-up. A
 // top-up can produce at most one record, enforced by the unique TopUpId index.
 type AffiliateReward struct {
-	Id          int     `json:"id"`
+	Id          int     `json:"id" gorm:"index:idx_rewards_inviter_status_time_id,priority:4"`
 	TopUpId     int     `json:"top_up_id" gorm:"uniqueIndex"`
 	InviteeId   int     `json:"invitee_id" gorm:"index"`
-	InviterId   int     `json:"inviter_id" gorm:"index"`
+	InviterId   int     `json:"inviter_id" gorm:"index;index:idx_rewards_inviter_status_time_id,priority:1"`
 	Sequence    int     `json:"sequence"`
 	BaseQuota   int     `json:"base_quota"`
 	RewardQuota int     `json:"reward_quota"`
 	Ratio       float64 `json:"ratio"`
-	Status      string  `json:"status" gorm:"type:varchar(20);index"`
-	CreatedAt   int64   `json:"created_at" gorm:"autoCreateTime"`
+	Status      string  `json:"status" gorm:"type:varchar(20);index;index:idx_rewards_inviter_status_time_id,priority:2"`
+	CreatedAt   int64   `json:"created_at" gorm:"autoCreateTime;index:idx_rewards_inviter_status_time_id,priority:3"`
 }
 
 // AffiliateRewardItem is the safe, aggregate view shown to an inviter. It

@@ -570,6 +570,15 @@ func GetWalletTransactions(c *gin.Context) {
 	if pageInfo.PageSize < 1 {
 		pageInfo.PageSize = common.ItemsPerPage
 	}
+	if c.Query("pagination") == "cursor" {
+		page, err := model.GetWalletTransactionPage(c.GetInt("id"), pageInfo.PageSize, c.Query("cursor"))
+		if err != nil {
+			common.ApiError(c, err)
+			return
+		}
+		common.ApiSuccess(c, page)
+		return
+	}
 	transactions, total, err := model.GetWalletTransactions(c.GetInt("id"), pageInfo)
 	if err != nil {
 		common.ApiError(c, err)
