@@ -17,6 +17,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { describe, expect, test } from 'vitest'
 
 import { PasswordInput } from '../password-input'
@@ -35,4 +36,18 @@ describe('PasswordInput', () => {
     expect(input).toHaveClass('h-12', 'px-4')
     expect(input.parentElement).toHaveClass('h-12')
   })
+})
+
+test('the visibility toggle names the action it will take and unmasks the value', async () => {
+  const user = userEvent.setup()
+  render(<PasswordInput aria-label='Password' defaultValue='secret-value' />)
+  const input = screen.getByLabelText('Password')
+  expect(input).toHaveAttribute('type', 'password')
+
+  await user.click(screen.getByRole('button', { name: 'Show password' }))
+
+  expect(input).toHaveAttribute('type', 'text')
+  expect(
+    screen.getByRole('button', { name: 'Hide password' })
+  ).toBeInTheDocument()
 })
